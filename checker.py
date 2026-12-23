@@ -1,6 +1,6 @@
 import csv
 
-THRESHOLD = 58
+THRESHOLD = 55
 
 with open("sensor_log.csv", newline="", encoding="utf-8") as file:
     reader = csv.DictReader(file)
