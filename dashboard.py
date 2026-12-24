@@ -25,19 +25,23 @@ def render_html(records):
     peak_label = f"{peak_temp:.1f}°C · {escape(peak_time)}" if count else "기록 없음"
     alerts = sum(temp > THRESHOLD for _, temp in records)
     maximum = max((temp for _, temp in ordered), default=THRESHOLD)
-    scale = max(1.0, maximum, float(THRESHOLD))
+    baseline = 45.0
+    upper = max(65.0, maximum, float(THRESHOLD) + 1)
+    scale = upper - baseline
+    threshold_position = (THRESHOLD - baseline) / scale * 100
 
     graph = []
     rows = []
     for time, temp in ordered:
         is_alert = temp > THRESHOLD
-        width = min(100, max(0, temp / scale * 100))
+        width = min(100, max(0, (temp - baseline) / scale * 100))
         class_name = "alert" if is_alert else "normal"
         safe_time = escape(time)
         label = "경보" if is_alert else "정상"
         graph.append(
             f'<div class="graph-row"><span class="time">{safe_time}</span>'
-            f'<div class="track"><div class="bar {class_name}" style="width:{width:.2f}%"></div></div>'
+            f'<div class="track"><div class="bar {class_name}" style="width:{width:.2f}%"></div>'
+            f'<span class="threshold-line" style="left:{threshold_position:.4f}%" aria-hidden="true"></span></div>'
             f'<span class="reading">{temp:.1f}°C</span></div>'
         )
         rows.append(
@@ -71,7 +75,14 @@ h2 {{ margin-top: 0; font-size: 21px; }}
 .legend {{ color: #576d88; font-size: 13px; margin-bottom: 22px; }}
 .graph-row {{ display: flex; align-items: center; gap: 12px; margin: 12px 0; }}
 .time {{ flex: 0 0 55px; font-variant-numeric: tabular-nums; }}
-.track {{ flex: 1; height: 19px; border-radius: 7px; overflow: hidden; background: #e7effa; }}
+.track {{ position: relative; flex: 1; height: 19px; border-radius: 7px; overflow: hidden; background: #e7effa; }}
+.threshold-line {{ position: absolute; top: 0; bottom: 0; border-left: 2px dashed #172b4d; z-index: 1; }}
+.axis-row {{ display: flex; gap: 12px; align-items: center; font-size: 12px; color: #48617e; }}
+.axis {{ position: relative; flex: 1; height: 28px; }}
+.axis span {{ position: absolute; white-space: nowrap; }}
+.axis-start {{ left: 0; }}
+.axis-threshold {{ transform: translateX(-50%); font-weight: bold; }}
+.axis-end {{ right: 0; }}
 .bar {{ height: 100%; border-radius: 7px; }}
 .bar.normal {{ background: #2877ca; }}
 .bar.alert {{ background: #db384b; }}
@@ -97,7 +108,12 @@ th {{ background: #ecf3ff; color: #1a4e90; }}
   <div class="card"><div class="label">경보 수</div><div class="value">{alerts}회</div></div>
 </div>
 <section><h2>시간별 온도 막대 그래프</h2>
-<p class="legend">파란색: 정상 · 빨간색: {THRESHOLD}°C 초과</p>
+<p class="legend">45°C 기준 막대 · 파란색: 정상 · 빨간색: {THRESHOLD}°C 초과 · 점선: 경보 기준선</p>
+<div class="axis-row"><span class="time"></span><div class="axis">
+<span class="axis-start">{baseline:g}°C</span>
+<span class="axis-threshold" style="left:{threshold_position:.4f}%">{THRESHOLD}°C</span>
+<span class="axis-end">{upper:g}°C</span>
+</div><span class="reading"></span></div>
 {graph_markup}
 </section>
 <section><h2>전체 센서 기록</h2>
