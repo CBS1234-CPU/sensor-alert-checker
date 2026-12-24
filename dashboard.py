@@ -34,6 +34,13 @@ def main():
     print(f"최고 온도: {hottest_time} {hottest_temperature:.1f}도")
     print(f"기준값 {THRESHOLD}도 초과 횟수: {alerts}회")
 
+    print("\n시간별 온도 상황판")
+    for time, temperature in sorted(records, key=lambda record: record[0]):
+        bar_length = max(0, int(temperature - 45))
+        bar = "■" * bar_length
+        alert_label = " 경보" if temperature > THRESHOLD else ""
+        print(f"{time} {temperature:.1f}도 {bar}{alert_label}")
+
 
 if __name__ == "__main__":
     main()
